@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain checks with Python, Node.js and MCP | FindEmailAPI</title>
+<meta name="description" content="Check MX, SPF, DMARC and disposable domains without a key. Run a first request and learn how to handle uncertain DNS results.">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1020px;background:#fbfcfa;color:#183331;font:17px/1.6 system-ui,sans-serif;padding:0 5% 48px}
+nav,footer{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:20px 0;border-bottom:1px solid #ceded9}strong{margin-right:auto}a{color:#006852;text-underline-offset:4px}nav a{text-decoration:none;font-size:15px}
+header{padding:54px 0 22px}small{color:#006852;font-weight:700;letter-spacing:.12em}h1,h2{line-height:1.12;letter-spacing:-.04em}h1{font-size:clamp(39px,6vw,68px);margin:14px 0}p{max-width:70ch}section{border-top:1px solid #ceded9;margin-top:36px;padding-top:16px}pre{background:#102b2b;color:#e0f9ed;border-radius:12px;padding:20px;overflow:auto;font:14px/1.7 monospace}code{overflow-wrap:anywhere}button{background:#d4f4e9;color:#103831;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}b{color:#006852}footer{margin-top:45px;border-top:1px solid #ceded9}
+</style></head><body>
+<nav><strong>FindEmailAPI / Developer guides</strong><a href="#sdk">SDKs</a><a href="#mcp">MCP</a><a href="#research">Research</a></nav>
+<header><small>DOMAIN CHECKS · QUICKSTART</small><h1>Read a domain’s mail records.</h1><p>Start with a company domain. One request checks MX, SPF and DMARC and looks for an exact match on a disposable domain list. No mailbox address or API key required.</p></header>
+<pre>curl -fsS 'https://findemailapi.com/v1/domain/health?domain=example.org'</pre>
+<p>Read <code>data.has_mx</code> first. If it is false, review the DNS answer before dropping a row. An empty MX answer may permit address fallback. A <a href="https://www.rfc-editor.org/rfc/rfc7505">null MX</a> explicitly declines email. A timeout calls for a retry.</p>
+<p><b>On a list import</b> group rows by domain before calling the API. Keep failures separate from negative results. The flags describe the domain. They cannot tell you whether a particular inbox exists.</p>
+<section id="sdk"><h2>Run a check in your application</h2>
+<h3>Python 3.9+</h3><p>Install with <code>python -m pip install findemailapi</code>. <a href="https://github.com/findemailapi/findemailapi-python">Python source</a></p>
+<pre>from findemailapi import FindEmailAPI
+
+client = FindEmailAPI(timeout=15)
+data = client.domain_health("example.org")["data"]
+print(data["has_mx"], data["has_spf"], data["has_dmarc"])</pre>
+<h3>Node.js 18+</h3><p>Run <code>npm install @findemailapi/sdk</code> and save as <code>check.mjs</code>. <a href="https://github.com/findemailapi/findemailapi-node">JavaScript source</a></p>
+<pre>import { FindEmailAPI } from '@findemailapi/sdk'
+
+const client = new FindEmailAPI()
+const { data } = await client.domainHealth('example.org')
+console.log(data.has_mx, data.has_spf, data.has_dmarc)</pre>
+<p>For sensitive customer domains, use the <a href="https://github.com/findemailapi/disposable-email-domains">offline disposable domain list</a>. A missing match leaves the domain unclassified.</p></section>
+<section id="mcp"><h2>Connect a remote MCP client</h2>
+<p>Use Streamable HTTP. Ask the client to list tools, then check the mail records for example.org. Keep credentials out of shared configuration. Work email lookup and mailbox verification require authentication and can use credits.</p>
+<pre>{
+  "mcpServers": {
+    "findemailapi": {
+      "url": "https://findemailapi.com/mcp?ch=directory"
+    }
+  }
+}</pre>
+<a href="https://github.com/findemailapi/findemailapi-mcp/blob/main/examples/remote-mcp.md">Test the connection step by step</a></section>
+<section id="research"><h2>What happened to the other 33 domains?</h2>
+<p>In our December 2026 sample of 1,000 B2B website domains, <b>967</b> had a non-null MX target. The remaining 33 included 23 empty answers, 6 unresolved lookups, 3 nonexistent domains and 1 root exchange. Treating all 33 as invalid would hide four different outcomes.</p>
+<p>We queried public DNS records without sending mail. The sample describes this group of companies only.</p>
+<a href="counts.csv" download>Download grouped counts (CSV)</a> · <a href="https://findemailapi.com/research/b2b-email-dns-2026/">Read the sampling method and limitations</a></section>
+<footer><strong>FindEmailAPI</strong><a href="https://findemailapi.com/docs/">API reference</a><a href="mailto:support@findemailapi.com">support@findemailapi.com</a></footer>
+<script>for(const p of document.querySelectorAll('pre')){const b=document.createElement('button');b.textContent='Copy example';b.onclick=async()=>{try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied'}catch{b.textContent='Select the code to copy'}};p.after(b)}</script>
+</body></html>
