@@ -13,6 +13,7 @@ header{padding:54px 0 22px}small{color:#006852;font-weight:700;letter-spacing:.1
 <p>Read <code>data.has_mx</code> first. If it is false, review the DNS answer before dropping a row. An empty MX answer may permit address fallback. A <a href="https://www.rfc-editor.org/rfc/rfc7505">null MX</a> explicitly declines email. A timeout calls for a retry.</p>
 <p><b>On a list import</b> group rows by domain before calling the API. Keep failures separate from negative results. The flags describe the domain. They cannot tell you whether a particular inbox exists.</p>
 <p><a href="/disposable-email-signups/">Try the signup filter lab</a> · Compare three matching rules and run the offline Python tests.</p>
+<p><a href="/n8n-domain-audit/">Download the n8n domain audit workflow</a> · Try the review rule with sample DNS results before importing a list.</p>
 <section id="sdk"><h2>Run a check in your application</h2>
 <h3>Python 3.9+</h3><p>Install with <code>python -m pip install findemailapi</code>. <a href="https://github.com/findemailapi/findemailapi-python">Python source</a></p>
 <pre>from findemailapi import FindEmailAPI

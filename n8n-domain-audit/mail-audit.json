@@ -1,0 +1,126 @@
+{
+  "name": "Audit MX, SPF and DMARC before importing domains",
+  "nodes": [
+    {
+      "id": "ac5aafae-dd9e-40a5-9659-2233d30747bb",
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "id": "dd25fe1f-d29d-4507-a45e-34cf21d06a5e",
+      "name": "Sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"domain\": \"findemailapi.com\"\n  },\n  {\n    \"domain\": \"example.org\"\n  }\n].map(json => ({ json }))"
+      },
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "id": "363e45c6-fbf3-4efc-aa44-26c918723e6b",
+      "name": "Check with FindEmailAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "url": "https://findemailapi.com/v1/domain/health",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "domain",
+              "value": "={{ $json.domain }}"
+            },
+            {
+              "name": "ch",
+              "value": "n8n"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "position": [
+        500,
+        240
+      ]
+    },
+    {
+      "id": "29630e36-4b00-49c4-80fc-32bb417cbbec",
+      "name": "Prepare review rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const d = $json.data;\nif ($json.code !== \"ok\" || !d) throw new Error(\"Review API response\");\nconst missing = [\"mx\",\"spf\",\"dmarc\"].filter(k => d[\"has_\"+k] !== true);\nreturn {json:{domain:d.domain, missing:missing.join(\", \"), review:missing.length>0}};"
+      },
+      "position": [
+        780,
+        240
+      ]
+    },
+    {
+      "id": "64ebb097-f8ec-4a23-a3b8-9eded811e044",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Audit MX, SPF and DMARC before importing domains\nSelect **Execute workflow** and inspect **Prepare review rows**. Replace **Sample rows** with authorized input using the same fields. No API key required. Missing records warrant a review. DNS alone cannot confirm deliverability.\n\n[API guide](https://findemailapi.com/docs/?ch=n8n)",
+        "width": 960,
+        "height": 190
+      },
+      "position": [
+        -30,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample rows": {
+      "main": [
+        [
+          {
+            "node": "Check with FindEmailAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check with FindEmailAPI": {
+      "main": [
+        [
+          {
+            "node": "Prepare review rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

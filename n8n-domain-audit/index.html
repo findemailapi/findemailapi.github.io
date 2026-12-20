@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check MX, SPF and DMARC in n8n before a list import | FindEmailAPI</title>
+<meta name="description" content="Download a free n8n workflow to review domain mail records. Compare two real API results and test how missing DNS flags change the review queue. No API key needed.">
+<link rel="canonical" href="https://findemailapi.github.io/n8n-domain-audit/">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1020px;background:#fbfcfa;color:#183331;font:17px/1.6 system-ui,sans-serif;padding:0 5% 48px}
+nav,footer{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:20px 0;border-bottom:1px solid #ceded9}strong{margin-right:auto}a{color:#006852;text-underline-offset:4px}nav a{text-decoration:none;font-size:15px}
+header{padding:54px 0 22px}small{color:#006852;font-weight:700;letter-spacing:.12em}h1,h2{line-height:1.12;letter-spacing:-.04em}h1{font-size:clamp(39px,6vw,68px);margin:14px 0}p{max-width:70ch}section{border-top:1px solid #ceded9;margin-top:36px;padding-top:16px}pre{background:#102b2b;color:#e0f9ed;border-radius:12px;padding:20px;overflow:auto;font:14px/1.7 monospace}code{overflow-wrap:anywhere}button{background:#d4f4e9;color:#103831;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}b{color:#006852}footer{margin-top:45px;border-top:1px solid #ceded9}
+
+h1{font-size:clamp(35px,5vw,56px);max-width:23ch}header{padding-top:36px}
+.cta{display:inline-block;padding:12px 18px;background:#006852;color:white;border-radius:8px;text-decoration:none;font-weight:650}
+fieldset{border:0;padding:0;margin:1em 0}label{display:inline-block;margin:8px 14px 0 0;cursor:pointer}input{accent-color:#006852;width:18px;height:18px}
+output{display:block;background:#e4f6ef;padding:16px;border-left:4px solid #006852;font-weight:650}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:clamp(14px,2vw,17px)}th,td{padding:10px 3px;border-bottom:1px solid #ceded9}
+li{margin-bottom:10px}a:focus-visible,input:focus-visible{outline:3px solid #aa5400}
+</style></head><body>
+<nav><strong>FindEmailAPI / Developer guides</strong><a href="/">All guides</a><a href="https://findemailapi.com/docs/?ch=n8n">API reference</a></nav>
+<main><header><small>WORKFLOW · DOMAIN REVIEW</small><h1>Check MX, SPF and DMARC in n8n before a list import</h1>
+<p>What should happen to a row with no DMARC record? If you drop it, you may lose a valid contact. This workflow keeps the row and gives the reviewer a specific DNS flag to check.</p>
+<a class="cta" download href="mail-audit.json">Download workflow JSON</a>
+<p>Built-in nodes only. No API key or email address required.</p></header>
+<h2>Run the two sample domains</h2>
+<ol><li>Import the JSON file into a new workflow. Leave the manual trigger in place.</li>
+<li>Select <b>Execute workflow</b>. Open <b>Prepare review rows</b> to see one result per domain.</li>
+<li>Compare your output with the two API responses we processed on December 20, 2026. DNS records can change.</li></ol>
+<table><thead><tr><th>Domain</th><th>Missing flags</th><th>Review</th></tr></thead>
+<tbody><tr><td>findemailapi.com</td><td>None</td><td>false</td></tr><tr><td>example.org</td><td>mx</td><td>true</td></tr></tbody></table>
+<p>Both requests used zero credits. The second returned <code>has_mx=false</code>. That flag alone cannot distinguish a domain that explicitly declines mail from one with no MX record and a possible address fallback.</p>
+<section><h2>Try the review rule</h2>
+<p>Change the flags below to preview the final node. This simulation runs locally and makes no requests.</p>
+<fieldset><legend>Records detected</legend><label><input type="checkbox" value="mx"> MX</label><label><input type="checkbox" value="spf" checked> SPF</label><label><input type="checkbox" value="dmarc" checked> DMARC</label></fieldset>
+<output aria-live="polite">Review · missing mx</output>
+<p>Try clearing only DMARC. The row goes to review because a sender policy was missing. That tells you nothing about whether a recipient can open a message.</p></section>
+<section><h2>Connect your own rows</h2>
+<p>Replace <b>Sample rows</b> with one item per unique domain. Keep a local mapping to the original rows. Send only a validated ASCII hostname in the <code>domain</code> field. The HTTP node sends that value and the channel name to FindEmailAPI.</p>
+<pre>{"domain":"example.org"}</pre>
+<p>The workflow reads <code>GET /v1/domain/health</code>. To inspect one response outside the workflow, run</p>
+<pre>curl -fsS 'https://findemailapi.com/v1/domain/health?domain=example.org&amp;ch=n8n'</pre>
+<p>Branch on the boolean <code>review</code>. A false value means all three flags were present. It does not prove mailbox ownership, permission to send or inbox placement.</p>
+<p>HTTP failures stop the sample workflow. If you add an error branch, keep timeouts and rate limits in a retry queue. Never convert a failed request into a missing record.</p>
+<a href="https://findemailapi.com/research/b2b-email-dns-2026/">See how 1,000 domains split across DNS outcomes</a></section></main>
+<footer><strong>FindEmailAPI</strong><a href="https://findemailapi.com/">Website</a><a href="mailto:support@findemailapi.com">support@findemailapi.com</a></footer>
+<script>
+const flags = [...document.querySelectorAll('fieldset input')];
+function preview(){
+ const missing = flags.filter(x=>!x.checked).map(x=>x.value);
+ document.querySelector('output').textContent = missing.length ? 'Review · missing '+missing.join(', ') : 'No review · all three flags present';
+}
+flags.forEach(x=>x.addEventListener('change',preview));
+preview();
+</script></body></html>
