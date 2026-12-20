@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disposable email checks at signup: exact match or suffix? | FindEmailAPI</title>
+<meta name="description" content="Compare three domain matching rules locally. Run a Python signup check with a disposable email list and handle lookup failures separately.">
+<link rel="canonical" href="https://findemailapi.github.io/disposable-email-signups/">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1020px;background:#fbfcfa;color:#183331;font:17px/1.6 system-ui,sans-serif;padding:0 5% 48px}
+nav,footer{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:20px 0;border-bottom:1px solid #ceded9}strong{margin-right:auto}a{color:#006852;text-underline-offset:4px}nav a{text-decoration:none;font-size:15px}
+header{padding:54px 0 22px}small{color:#006852;font-weight:700;letter-spacing:.12em}h1,h2{line-height:1.12;letter-spacing:-.04em}h1{font-size:clamp(39px,6vw,68px);margin:14px 0}p{max-width:70ch}section{border-top:1px solid #ceded9;margin-top:36px;padding-top:16px}pre{background:#102b2b;color:#e0f9ed;border-radius:12px;padding:20px;overflow:auto;font:14px/1.7 monospace}code{overflow-wrap:anywhere}button{background:#d4f4e9;color:#103831;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}b{color:#006852}footer{margin-top:45px;border-top:1px solid #ceded9}
+
+main{max-width:800px;margin:auto}h1{font-size:clamp(34px,5vw,55px)}h2{line-height:1.23}
+.lab{background:#e7f4ee;border:1px solid #b7d9cd;padding:20px;border-radius:16px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;border-bottom:1px solid #bddad0;padding:10px 4px;overflow-wrap:anywhere}
+select{max-width:100%;padding:10px;border-radius:8px;font:inherit;background:white;color:inherit}
+#verdict{min-height:3em;margin-bottom:0}nav{gap:12px}
+</style></head><body><main>
+<nav><strong><a href="/">FindEmailAPI / Developer guides</a></strong><a href="#python">Python tests</a><a href="#live">API check</a></nav>
+<header><small>SIGNUP ENGINEERING · 20 DEC 2026</small>
+<h1>Would your signup filter block the wrong domain?</h1>
+<p>Put <code>trial.example</code> on a disposable email list. Now try signing up from <code>nottrial.example</code>. A plain suffix check blocks both. The two domains could belong to different companies.</p></header>
+<div class="lab">
+<label for="domain"><b>Choose a test domain</b></label>
+<p><select id="domain"><option>nottrial.example</option><option>shop.trial.example</option><option>trial.example</option><option>TRIAL.EXAMPLE.</option></select></p>
+<table><thead><tr><th>Rule</th><th>Match after normalization</th></tr></thead><tbody>
+<tr><td>Ends with the listed text</td><td id="plain">Yes</td></tr>
+<tr><td>Same domain or subdomain</td><td id="sub">No</td></tr>
+<tr><td>Exact domain</td><td id="exact">No</td></tr></tbody></table>
+<p id="verdict" aria-live="polite">Only the first rule matches. It misses the boundary between domain labels.</p>
+</div>
+<p>This example runs locally with one fictional list entry. Lowercase the domain and remove one trailing dot first. A subdomain deserves a separate decision. If a service hosts unrelated tenants, applying one rule to the whole parent can block customers you meant to keep.</p>
+<section id="python"><h2>Give a failed lookup its own result</h2>
+<p>Suppose you grant a free export after signup. If a list download fails, you can let someone save their project and retry the check before the export. Keep the last working snapshot. A missing file tells you nothing about the customer.</p>
+<p>The <a href="check.py" download>Python 3.9+ example</a> takes an ASCII domain from your address parser. Pass only the domain. Convert international domain names to their ASCII form first.</p>
+<pre>def check(domain, snapshot):
+    key = normalize(domain)
+    if not key or not snapshot:
+        return &quot;unknown&quot;
+    return &quot;listed&quot; if key in snapshot else &quot;unlisted&quot;</pre>
+<p>Download the script and the <a href="https://github.com/findemailapi/disposable-email-domains/blob/main/domains.json">domain list</a> in a new folder. No account or API key is needed.</p>
+<pre>curl -fsSLO https://findemailapi.github.io/disposable-email-signups/check.py
+curl -fsSLO https://raw.githubusercontent.com/findemailapi/disposable-email-domains/main/domains.json
+python3 check.py domains.json</pre>
+<p>Our December 20 run checked 107 entries and five edge cases. The count will change as the list changes. These tests check the matching logic. They cannot measure how many disposable providers the list misses.</p></section>
+<section id="live"><h2>What does the hosted check see?</h2>
+<pre>curl -fsS 'https://findemailapi.com/v1/tools/disposable?domain=example.org'</pre>
+<p>Read <code>data.is_disposable</code> only after a successful response. A false value means the domain was absent from the list. You still need a confirmation step to establish inbox access.</p>
+<p>On December 20, we compared the <a href="https://findemailapi.com/disposable-email-domains/">public list</a> with the locally saved snapshot. All 107 entries matched. For one listed domain, the API flagged the exact name and left both a prefixed lookalike and a subdomain unflagged.</p>
+<h2>Before blocking anyone</h2>
+<p>For a week, record which exports you would have held and the list revision that triggered the flag. Review a sample of flagged and unflagged trials. If support cannot explain a decision or release a legitimate export, leave the filter in observation mode.</p></section>
+<footer><strong>FindEmailAPI</strong><a href="https://findemailapi.com/tools/disposable-email-checker/">Check a domain</a><a href="https://findemailapi.com/docs/">API reference</a></footer>
+</main>
+<script>
+function update(){
+ const host=document.querySelector('#domain').value.toLowerCase().replace(/[.]$/,'');
+ const listed='trial.example', exact=host===listed, sub=exact||host.endsWith('.'+listed);
+ for(const [id,match] of Object.entries({plain:host.endsWith(listed),sub,exact})){
+  document.querySelector('#'+id).textContent=match?'Yes':'No';
+ }
+ document.querySelector('#verdict').textContent=exact?'All three rules match the listed domain.':sub?'The parent is listed. Decide whether that rule should cover its subdomains.':'Only the first rule matches. It misses the boundary between domain labels.';
+}
+document.querySelector('#domain').addEventListener('change',update);
+update();
+</script></body></html>
